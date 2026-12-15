@@ -1,23 +1,22 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "react-hot-toast";
-import App from "./App";
 import Site from "./Site";
 import { ADMIN_BASE, isAdminPath } from "./adminBase";
-import { AuthProvider } from "./context/AuthContext";
 import "./index.css";
+
+// The admin dashboard is lazy-loaded so the public site bundle stays small and
+// contains no API/auth code (the host's malware scanner has twice removed a
+// block containing axios from the main bundle, breaking the whole site).
+const AdminApp = React.lazy(() => import("./AdminApp"));
 
 // Build marker: keeps each release on a fresh hashed bundle so browsers never
 // keep serving a stale cached copy. Bump this when a deploy needs a new URL.
-window.__VIDACARE_BUILD__ = "2026-11-19.1";
+window.__VIDACARE_BUILD__ = "2026-12-15.1";
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15000 } },
-});
+const isAdmin = isAdminPath(window.location.pathname);
 
-if (isAdminPath(window.location.pathname)) {
+if (isAdmin) {
   // The admin panel is private: keep it out of search results and strip the marketing tags.
   document.title = "VidaCare Admin";
   document.head
@@ -31,19 +30,16 @@ if (isAdminPath(window.location.pathname)) {
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      {isAdminPath(window.location.pathname) ? (
-        <BrowserRouter basename={ADMIN_BASE}>
-          <AuthProvider>
-            <App />
-            <Toaster position="bottom-right" toastOptions={{ style: { fontSize: "14px" } }} />
-          </AuthProvider>
-        </BrowserRouter>
-      ) : (
-        <BrowserRouter>
-          <Site />
-        </BrowserRouter>
-      )}
-    </QueryClientProvider>
+    {isAdmin ? (
+      <BrowserRouter basename={ADMIN_BASE}>
+        <React.Suspense fallback={null}>
+          <AdminApp />
+        </React.Suspense>
+      </BrowserRouter>
+    ) : (
+      <BrowserRouter>
+        <Site />
+      </BrowserRouter>
+    )}
   </React.StrictMode>
 );
