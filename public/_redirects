@@ -1,0 +1,4 @@
+# Admin panel is a client-side app; serve the shell for every admin path.
+# Marketing pages are prerendered on disk, so they do not need a fallback.
+/vc-portal    /index.html  200
+/vc-portal/*  /index.html  200
